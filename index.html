@@ -37,15 +37,33 @@
   .empty{text-align:center;color:var(--muted);padding:40px 10px}
   .bar{position:fixed;left:12px;right:12px;bottom:12px;z-index:20;display:none}
   .bar button{width:100%;border:0;border-radius:16px;background:var(--gold);color:var(--green);font-size:16px;font-weight:800;padding:15px;box-shadow:0 6px 18px rgba(0,0,0,.2);cursor:pointer}
-  #cart{display:none;padding:12px 12px 140px}
-  #cart h2{margin:6px 4px 10px;font-size:20px}
+  .page{display:none;padding:12px 12px 140px}
+  .page h2{margin:6px 4px 10px;font-size:20px}
   .row{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0}
   .row .info{flex:1;min-width:0}
   .row .sum{font-weight:800;color:var(--green2);white-space:nowrap;margin-top:3px}
   .total{display:flex;justify-content:space-between;font-size:18px;font-weight:800;margin:14px 4px}
   .hint{font-size:13px;color:var(--muted);margin:0 4px 10px;line-height:1.4}
   .back{border:0;background:none;color:var(--green);font-weight:700;font-size:15px;padding:8px 4px;cursor:pointer}
-  .err{color:var(--danger);font-size:14px;margin:8px 4px;display:none}
+  .err{color:var(--danger);font-size:14px;margin:8px 4px;display:none;font-weight:600}
+  /* форма оформления */
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
+  .card h3{margin:0 0 10px;font-size:15px}
+  label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+  label:first-of-type{margin-top:0}
+  input.f,textarea.f{width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 12px;font-size:16px;font-family:inherit;background:#FCFAF5;outline:none}
+  input.f:focus,textarea.f:focus{border-color:var(--green2);background:#fff}
+  input.f.bad,textarea.f.bad{border-color:var(--danger);background:#FFF5F4}
+  textarea.f{resize:vertical;min-height:64px}
+  .pay{display:flex;align-items:center;gap:10px;border:1.5px solid var(--line);border-radius:12px;padding:12px;margin:8px 0;cursor:pointer;background:#FCFAF5}
+  .pay.on{border-color:var(--green);background:#EEF5EF}
+  .pay.off{opacity:.5;cursor:not-allowed}
+  .pay .dot{width:20px;height:20px;border-radius:50%;border:2px solid var(--muted);flex:none;position:relative}
+  .pay.on .dot{border-color:var(--green)}
+  .pay.on .dot::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--green)}
+  .pay b{display:block;font-size:15px}
+  .pay small{color:var(--muted);font-size:12px}
+  .sumline{display:flex;justify-content:space-between;font-size:14px;margin:4px 0}
 </style>
 </head>
 <body>
@@ -59,32 +77,89 @@
 </header>
 
 <div id="closed" class="closed">⏰ Буюртмалар ҳар куни соат <b id="cutoff">18:00</b> гача қабул қилинади. Бугунги қабул ёпилди — эртага кутамиз!</div>
+
+<!-- 1. Меню -->
 <div id="menuView">
   <div id="note" class="note"></div>
   <main id="list"><div class="empty">Юкланмоқда…</div></main>
 </div>
 
-<div id="cart">
-  <button class="back" id="backBtn">← Менюга қайтиш</button>
+<!-- 2. Корзина -->
+<div id="cart" class="page">
+  <button class="back" data-go="menu">← Менюга қайтиш</button>
   <h2>🛒 Саватингиз</h2>
   <div id="rows"></div>
   <div class="total"><span>Жами:</span><span id="total">0 сўм</span></div>
-  <p class="hint">«Буюртма бериш» тугмасини босганингиздан кейин бот исмингиз, телефон ва манзилни сўрайди. Етказиш Яндекс такси орқали (такси нархи алоҳида).</p>
+  <p class="hint">Етказиш Яндекс такси орқали (такси нархи алоҳида).</p>
+</div>
+
+<!-- 3. Оформление -->
+<div id="checkout" class="page">
+  <button class="back" data-go="cart">← Саватга қайтиш</button>
+  <h2>📝 Расмийлаштириш</h2>
+
+  <div class="card">
+    <h3>👤 Маълумотларингиз</h3>
+    <label for="fName">Исм</label>
+    <input id="fName" class="f" maxlength="64" autocomplete="name" placeholder="Масалан: Азиз">
+    <label for="fPhone">Телефон</label>
+    <input id="fPhone" class="f" type="tel" maxlength="20" autocomplete="tel" placeholder="+998 90 123 45 67">
+  </div>
+
+  <div class="card">
+    <h3>📍 Етказиш манзили</h3>
+    <label for="fAddr">Манзил (кўча, уй, мўлжал)</label>
+    <textarea id="fAddr" class="f" maxlength="300" placeholder="Масалан: Чилонзор 9-мавзе, 12-уй, 3-подъезд"></textarea>
+    <label for="fComment">Изоҳ (ихтиёрий)</label>
+    <input id="fComment" class="f" maxlength="300" placeholder="Масалан: соат 13:00 гача, қалампирсиз">
+  </div>
+
+  <div class="card">
+    <h3>💳 Тўлов усули</h3>
+    <div id="pays"></div>
+  </div>
+
+  <div class="card">
+    <div class="sumline"><span>Таомлар</span><span id="coFood">0 сўм</span></div>
+    <div class="sumline"><span>Етказиш</span><span>Такси нархи алоҳида</span></div>
+    <div class="total" style="margin:8px 0 0"><span>Жами:</span><span id="coTotal">0 сўм</span></div>
+  </div>
   <div id="err" class="err"></div>
 </div>
 
 <div class="bar" id="bar"><button id="barBtn"></button></div>
 
 <script>
-// ───── DIET BISTRO — мини-приложение меню. Заказ уходит в бот через Telegram.WebApp.sendData ─────
+// ───── DIET BISTRO — мини-приложение: меню → корзина → оформление. Заказ уходит в бот через Telegram.WebApp.sendData ─────
 const tg = window.Telegram ? window.Telegram.WebApp : null;
-const inTelegram = !!(tg && tg.initData);      // открыто внутри Telegram
-const CUTOFF = "18:00";                       // должен совпадать с CUTOFF в .env бота
-const MAX_QTY = 50;
-let MENU = null, ITEMS = {}, activeCat = null, view = "menu";
-const cart = {};                               // id -> qty
+// Открыто внутри Telegram? initData пустой, когда приложение открыто кнопкой клавиатуры (наш случай),
+// поэтому смотрим на platform: вне Telegram скрипт ставит "unknown".
+const inTelegram = !!(tg && (tg.initData || (tg.platform && tg.platform !== "unknown")));
 
-const fmt = n => n.toLocaleString("ru-RU").replace(/ | /g, " ") + " сўм";
+// Настройки приходят от бота в адресе (?cutoff=18:00&min=0&pay=cash), чтобы всё задавалось в одном месте — .env бота.
+const params = new URLSearchParams(location.search);
+const CUTOFF = /^\d{1,2}:\d{2}$/.test(params.get("cutoff") || "") ? params.get("cutoff") : "18:00";
+const MIN_ORDER = Math.max(0, parseInt(params.get("min") || "0", 10) || 0);
+const MAX_QTY = 50;
+
+// ── СПОСОБЫ ОПЛАТЫ ──
+// Каталог всех способов. Какие включены — решает бот (.env PAYMENTS=cash,click…), он передаёт список в ?pay=.
+// Чтобы подключить Click/Payme/Uzum: добавить обработчик в боте и дописать код в PAYMENTS в .env. Здесь ничего менять не нужно.
+const PAYMENT_CATALOG = [
+  { id: "cash",  title: "💵 Нақд пул",   sub: "Таомни олганда тўлайсиз" },
+  { id: "click", title: "🔵 Click",      sub: "Карта орқали онлайн" },
+  { id: "payme", title: "🟢 Payme",      sub: "Карта орқали онлайн" },
+  { id: "uzum",  title: "🟣 Uzum Bank",  sub: "Карта орқали онлайн" },
+];
+const ENABLED_PAY = (params.get("pay") || "cash").split(",").map(s => s.trim()).filter(Boolean);
+const SHOW_SOON = true;                        // показывать ещё не подключённые способы с пометкой «Тез орада»
+let payMethod = ENABLED_PAY.find(id => PAYMENT_CATALOG.some(p => p.id === id)) || "cash";
+
+let MENU = null, ITEMS = {}, activeCat = null, view = "menu", sending = false;
+const cart = {};                               // id -> qty
+const $ = id => document.getElementById(id);
+
+const fmt = n => n.toLocaleString("ru-RU").replace(/ | /g, " ") + " сўм";
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 function tashkentNow() {                       // время Ташкента (UTC+5) независимо от часового пояса телефона
@@ -97,6 +172,36 @@ function isOpen() {
 function cartTotal() { return Object.entries(cart).reduce((s, [id, q]) => s + (ITEMS[id] ? ITEMS[id].price : 0) * q, 0); }
 function cartCount() { return Object.values(cart).reduce((a, b) => a + b, 0); }
 
+// Телефон → +998XXXXXXXXX (та же логика, что normalize_phone в боте)
+function normPhone(raw) {
+  let d = String(raw).replace(/\D/g, "");
+  if (d.length === 9) d = "998" + d;
+  return d.length === 12 && d.startsWith("998") ? "+" + d : null;
+}
+
+// ── Профиль клиента (имя/телефон/адрес) запоминаем, чтобы в следующий раз не вводить заново ──
+const PROFILE_KEY = "profile";
+function saveProfile(p) {
+  const s = JSON.stringify(p);
+  try { localStorage.setItem(PROFILE_KEY, s); } catch (e) {}
+  try { if (tg && tg.CloudStorage && tg.isVersionAtLeast("6.9")) tg.CloudStorage.setItem(PROFILE_KEY, s, () => {}); } catch (e) {}
+}
+function fillProfile(s) {
+  try {
+    const p = JSON.parse(s || "{}");
+    if (p.name && !$("fName").value) $("fName").value = p.name;
+    if (p.phone && !$("fPhone").value) $("fPhone").value = p.phone;
+    if (p.address && !$("fAddr").value) $("fAddr").value = p.address;
+  } catch (e) {}
+}
+function loadProfile() {
+  try { fillProfile(localStorage.getItem(PROFILE_KEY)); } catch (e) {}
+  try {                                        // облако Telegram — тот же профиль на телефоне и компьютере
+    if (tg && tg.CloudStorage && tg.isVersionAtLeast("6.9"))
+      tg.CloudStorage.getItem(PROFILE_KEY, (err, val) => { if (!err && val) fillProfile(val); });
+  } catch (e) {}
+}
+
 function change(id, d) {
   if (!ITEMS[id]) return;
   const q = Math.max(0, Math.min(MAX_QTY, (cart[id] || 0) + d));
@@ -106,7 +211,7 @@ function change(id, d) {
 }
 
 function renderTabs() {
-  document.getElementById("tabs").innerHTML = MENU.categories.map(c =>
+  $("tabs").innerHTML = MENU.categories.map(c =>
     `<button class="tab ${c.id === activeCat ? "on" : ""}" data-cat="${esc(c.id)}">${esc(tabLabel(c.title))}</button>`).join("");
 }
 
@@ -126,7 +231,7 @@ function qtyControls(id) {
 }
 
 function renderList() {
-  const q = document.getElementById("q").value.trim().toLowerCase();
+  const q = $("q").value.trim().toLowerCase();
   let items, note;
   if (q) {
     items = Object.values(ITEMS).filter(i => i.name.toLowerCase().includes(q));
@@ -136,8 +241,8 @@ function renderList() {
     items = cat.items;
     note = `Тўпламга киради: ${esc(cat.includes)}`;
   }
-  document.getElementById("note").innerHTML = note;
-  document.getElementById("list").innerHTML = items.length ? items.map(i => `
+  $("note").innerHTML = note;
+  $("list").innerHTML = items.length ? items.map(i => `
     <div class="item">
       <div class="info"><div class="name">${esc(i.name)}</div><div class="price">${fmt(i.price)}</div></div>
       ${qtyControls(i.id)}
@@ -145,54 +250,101 @@ function renderList() {
 }
 
 function renderCart() {
-  const ids = Object.keys(cart);
-  document.getElementById("rows").innerHTML = ids.map(id => `
+  $("rows").innerHTML = Object.keys(cart).map(id => `
     <div class="row"><div class="info"><div class="name">${esc(ITEMS[id].name)}</div>
       <div class="sum">${fmt(ITEMS[id].price * cart[id])}</div></div>${qtyControls(id)}</div>`).join("");
-  document.getElementById("total").textContent = fmt(cartTotal());
+  $("total").textContent = fmt(cartTotal());
+}
+
+function renderPays() {
+  $("pays").innerHTML = PAYMENT_CATALOG.map(p => {
+    const on = ENABLED_PAY.includes(p.id);
+    if (!on && !SHOW_SOON) return "";
+    return `<div class="pay ${p.id === payMethod ? "on" : ""} ${on ? "" : "off"}" data-pay="${esc(p.id)}" role="radio"
+              aria-checked="${p.id === payMethod}" aria-disabled="${!on}">
+              <span class="dot"></span><div><b>${esc(p.title)}</b><small>${on ? esc(p.sub) : "Тез орада"}</small></div></div>`;
+  }).join("");
+}
+function renderCheckout() {
+  const sum = cartTotal();
+  $("coFood").textContent = fmt(sum);
+  $("coTotal").textContent = fmt(sum);
+  renderPays();
 }
 
 function render() {
   const n = cartCount(), sum = cartTotal();
   if (n === 0) view = "menu";
-  document.getElementById("menuView").style.display = view === "menu" ? "" : "none";
-  document.getElementById("cart").style.display = view === "cart" ? "block" : "none";
-  if (view === "menu") renderList(); else renderCart();
-  const label = view === "menu" ? `🛒 Сават · ${n} та · ${fmt(sum)}` : `✅ Буюртма бериш · ${fmt(sum)}`;
+  $("menuView").style.display = view === "menu" ? "" : "none";
+  $("cart").style.display = view === "cart" ? "block" : "none";
+  $("checkout").style.display = view === "checkout" ? "block" : "none";
+  $("q").style.display = $("tabs").style.display = view === "menu" ? "" : "none";
+  if (view === "menu") renderList(); else if (view === "cart") renderCart(); else renderCheckout();
+  const label = view === "menu" ? `🛒 Сават · ${n} та · ${fmt(sum)}`
+              : view === "cart" ? `Расмийлаштириш · ${fmt(sum)} →`
+              : `✅ Буюртмани тасдиқлаш · ${fmt(sum)}`;
   if (inTelegram) {                            // в Telegram — родная кнопка внизу экрана
     if (n > 0) { tg.MainButton.setText(label); tg.MainButton.show(); } else tg.MainButton.hide();
-    if (view === "cart") tg.BackButton.show(); else tg.BackButton.hide();
+    if (view !== "menu") tg.BackButton.show(); else tg.BackButton.hide();
   } else {
-    document.getElementById("bar").style.display = n > 0 ? "block" : "none";
-    document.getElementById("barBtn").textContent = label;
+    $("bar").style.display = n > 0 ? "block" : "none";
+    $("barBtn").textContent = label;
   }
 }
 
-function showErr(text) { const e = document.getElementById("err"); e.textContent = text; e.style.display = "block"; }
+function showErr(text) { const e = $("err"); e.textContent = text; e.style.display = text ? "block" : "none"; }
+function go(v) { view = v; showErr(""); window.scrollTo(0, 0); render(); }
+function goBack() { go(view === "checkout" ? "cart" : "menu"); }
+
+// Проверяем форму; при ошибке подсвечиваем поле и пишем, что не так
+function validate() {
+  ["fName", "fPhone", "fAddr"].forEach(id => $(id).classList.remove("bad"));
+  const name = $("fName").value.trim(), phone = normPhone($("fPhone").value), address = $("fAddr").value.trim();
+  const fail = (id, text) => { $(id).classList.add("bad"); $(id).focus(); showErr(text); return null; };
+  if (name.length < 2) return fail("fName", "Исмингизни ёзинг.");
+  if (!phone) return fail("fPhone", "Телефон рақамини тўғри ёзинг: +998 90 123 45 67");
+  if (address.length < 5) return fail("fAddr", "Етказиш манзилини батафсилроқ ёзинг.");
+  if (!ENABLED_PAY.includes(payMethod)) { showErr("Тўлов усулини танланг."); return null; }
+  return { name: name.slice(0, 64), phone, address: address.slice(0, 300), comment: $("fComment").value.trim().slice(0, 300) };
+}
 
 function mainAction() {
-  if (view === "menu") { view = "cart"; window.scrollTo(0, 0); render(); return; }
+  if (view === "menu") { go("cart"); return; }
+  if (view === "cart") { go("checkout"); return; }
+  // view === "checkout" — отправка заказа
+  if (sending) return;
   if (!isOpen()) { showErr(`Буюртмалар соат ${CUTOFF} гача қабул қилинади.`); return; }
+  if (cartTotal() < MIN_ORDER) { showErr(`Энг кам буюртма: ${fmt(MIN_ORDER)}`); return; }
+  const form = validate();
+  if (!form) return;
   if (!inTelegram) { showErr("Бу саҳифани Telegram бот ичида очинг: @DASTAVKA_N_POLVON_BOT"); return; }
-  const payload = JSON.stringify({ v: 1, items: Object.entries(cart).map(([id, qty]) => ({ id, qty })) });
+  saveProfile({ name: form.name, phone: form.phone, address: form.address });
+  const payload = JSON.stringify({ v: 2, items: Object.entries(cart).map(([id, qty]) => ({ id, qty })),
+                                   ...form, pay: payMethod });
+  sending = true;
   try {
+    if (tg.MainButton.showProgress) tg.MainButton.showProgress();
     tg.sendData(payload);                      // бот получит web_app_data, приложение закроется само
   } catch (e) {
+    sending = false;
+    if (tg.MainButton.hideProgress) tg.MainButton.hideProgress();
     showErr("Иловани ботдаги пастки «🍽 Меню» тугмаси орқали очинг.");
   }
 }
-
-function goMenu() { view = "menu"; render(); }
 
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-id]");
   if (b) { change(b.dataset.id, Number(b.dataset.d)); return; }
   const t = e.target.closest("[data-cat]");
-  if (t) { activeCat = t.dataset.cat; document.getElementById("q").value = ""; renderTabs(); render(); window.scrollTo(0, 0); }
+  if (t) { activeCat = t.dataset.cat; $("q").value = ""; renderTabs(); render(); window.scrollTo(0, 0); return; }
+  const g = e.target.closest("[data-go]");
+  if (g) { go(g.dataset.go); return; }
+  const p = e.target.closest("[data-pay]");
+  if (p && ENABLED_PAY.includes(p.dataset.pay)) { payMethod = p.dataset.pay; renderPays(); }
 });
-document.getElementById("q").addEventListener("input", render);
-document.getElementById("barBtn").addEventListener("click", mainAction);
-document.getElementById("backBtn").addEventListener("click", goMenu);
+$("q").addEventListener("input", render);
+$("barBtn").addEventListener("click", mainAction);
+["fName", "fPhone", "fAddr"].forEach(id => $(id).addEventListener("input", () => { $(id).classList.remove("bad"); showErr(""); }));
 
 async function init() {
   if (tg) {
@@ -201,16 +353,17 @@ async function init() {
     if (inTelegram) {
       tg.MainButton.setParams({ color: "#F2C14E", text_color: "#1E4D2B" });
       tg.MainButton.onClick(mainAction);
-      tg.BackButton.onClick(goMenu);
+      tg.BackButton.onClick(goBack);
     }
   }
-  document.getElementById("cutoff").textContent = CUTOFF;
-  if (!isOpen()) document.getElementById("closed").style.display = "block";
+  $("cutoff").textContent = CUTOFF;
+  if (!isOpen()) $("closed").style.display = "block";
+  loadProfile();
   try {
     const r = await fetch("menu.json?v=" + Date.now(), { cache: "no-store" });   // всегда свежее меню
     MENU = await r.json();
   } catch (e) {
-    document.getElementById("list").innerHTML = `<div class="empty">Менюни юклаб бўлмади. Интернетни текширинг.</div>`;
+    $("list").innerHTML = `<div class="empty">Менюни юклаб бўлмади. Интернетни текширинг.</div>`;
     return;
   }
   MENU.categories.forEach(c => c.items.forEach(i => { ITEMS[i.id] = i; }));
