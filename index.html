@@ -64,6 +64,12 @@
   .pay b{display:block;font-size:15px}
   .pay small{color:var(--muted);font-size:12px}
   .sumline{display:flex;justify-content:space-between;font-size:14px;margin:4px 0}
+  .locbtn{width:100%;margin-top:10px;border:1.5px dashed var(--green2);border-radius:12px;background:#EEF5EF;color:var(--green);font-weight:700;font-size:15px;padding:12px;cursor:pointer}
+  .locbtn:disabled{opacity:.6;cursor:wait}
+  .locok{display:none;align-items:center;gap:8px;margin-top:10px;border-radius:12px;background:#E3F1E6;color:var(--green);padding:10px 12px;font-size:14px;font-weight:600}
+  .locok a{color:var(--green2);font-weight:700}
+  .locok button{margin-left:auto;border:0;background:none;color:var(--muted);font-size:18px;cursor:pointer;padding:0 4px}
+  .lochint{font-size:12px;color:var(--muted);margin-top:6px;display:none}
 </style>
 </head>
 <body>
@@ -108,7 +114,11 @@
 
   <div class="card">
     <h3>📍 Етказиш манзили</h3>
-    <label for="fAddr">Манзил (кўча, уй, мўлжал)</label>
+    <button type="button" id="locBtn" class="locbtn">📍 Жойлашувимни юбориш</button>
+    <div id="locOk" class="locok"><span>✅ Локация олинди</span><a id="locMap" href="#" target="_blank" rel="noopener">харитада</a>
+      <button type="button" id="locDel" aria-label="Локацияни ўчириш">✕</button></div>
+    <div id="locHint" class="lochint"></div>
+    <label for="fAddr" style="margin-top:12px">Манзил (кўча, уй, подъезд, мўлжал)</label>
     <textarea id="fAddr" class="f" maxlength="300" placeholder="Масалан: Чилонзор 9-мавзе, 12-уй, 3-подъезд"></textarea>
     <label for="fComment">Изоҳ (ихтиёрий)</label>
     <input id="fComment" class="f" maxlength="300" placeholder="Масалан: соат 13:00 гача, қалампирсиз">
@@ -156,6 +166,7 @@ const SHOW_SOON = true;                        // показывать ещё н
 let payMethod = ENABLED_PAY.find(id => PAYMENT_CATALOG.some(p => p.id === id)) || "cash";
 
 let MENU = null, ITEMS = {}, activeCat = null, view = "menu", sending = false;
+let loc = null;                                // {lat, lon} — точка клиента, если отправил
 const cart = {};                               // id -> qty
 const $ = id => document.getElementById(id);
 
@@ -200,6 +211,49 @@ function loadProfile() {
     if (tg && tg.CloudStorage && tg.isVersionAtLeast("6.9"))
       tg.CloudStorage.getItem(PROFILE_KEY, (err, val) => { if (!err && val) fillProfile(val); });
   } catch (e) {}
+}
+
+// ── Локация: сначала через Telegram (LocationManager, Bot API 8.0), иначе — через браузер ──
+const inUzbekistan = (lat, lon) => lat >= 37 && lat <= 46 && lon >= 55 && lon <= 74;
+function locHint(text) { const h = $("locHint"); h.textContent = text || ""; h.style.display = text ? "block" : "none"; }
+function setLoc(lat, lon) {
+  $("locBtn").disabled = false; $("locBtn").textContent = "📍 Жойлашувимни юбориш";
+  if (!inUzbekistan(lat, lon)) { locHint("Локация Ўзбекистондан ташқарида чиқди. Манзилни ёзиб қолдиринг."); return; }
+  loc = { lat: +lat.toFixed(6), lon: +lon.toFixed(6) };
+  $("locMap").href = `https://yandex.uz/maps/?pt=${loc.lon},${loc.lat}&z=17&l=map`;
+  $("locBtn").style.display = "none"; $("locOk").style.display = "flex"; locHint("");
+  $("fAddr").classList.remove("bad"); showErr("");
+  if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+}
+function locFail(text) {
+  $("locBtn").disabled = false; $("locBtn").textContent = "📍 Жойлашувимни юбориш";
+  locHint(text || "Локацияни аниқлаб бўлмади. Манзилни ёзинг — буюртмадан кейин бот локация сўрайди.");
+}
+function browserLocation() {
+  if (!navigator.geolocation) { locFail(); return; }
+  navigator.geolocation.getCurrentPosition(
+    p => setLoc(p.coords.latitude, p.coords.longitude),
+    e => locFail(e && e.code === 1 ? "Локацияга рухсат берилмади. Телефон созламаларида Telegram учун рухсат беринг." : null),
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+}
+function requestLocation() {
+  $("locBtn").disabled = true; $("locBtn").textContent = "⏳ Аниқланмоқда…"; locHint("");
+  const lm = tg && tg.LocationManager;
+  if (!lm || !tg.isVersionAtLeast || !tg.isVersionAtLeast("8.0")) { browserLocation(); return; }
+  const get = () => {
+    if (!lm.isLocationAvailable) { browserLocation(); return; }
+    lm.getLocation(d => {
+      if (d && typeof d.latitude === "number") { setLoc(d.latitude, d.longitude); return; }
+      if (lm.isAccessRequested && !lm.isAccessGranted) {
+        locFail("Локацияга рухсат берилмади. Рухсатни ⋮ → Созламалар орқали ёқинг.");
+        try { lm.openSettings(); } catch (e) {}
+      } else browserLocation();
+    });
+  };
+  try { lm.isInited ? get() : lm.init(get); } catch (e) { browserLocation(); }
+}
+function clearLoc() {
+  loc = null; $("locOk").style.display = "none"; $("locBtn").style.display = "block"; locHint("");
 }
 
 function change(id, d) {
@@ -303,7 +357,7 @@ function validate() {
   const fail = (id, text) => { $(id).classList.add("bad"); $(id).focus(); showErr(text); return null; };
   if (name.length < 2) return fail("fName", "Исмингизни ёзинг.");
   if (!phone) return fail("fPhone", "Телефон рақамини тўғри ёзинг: +998 90 123 45 67");
-  if (address.length < 5) return fail("fAddr", "Етказиш манзилини батафсилроқ ёзинг.");
+  if (address.length < 5 && !loc) return fail("fAddr", "Манзилни ёзинг ёки «📍 Жойлашувимни юбориш» тугмасини босинг.");
   if (!ENABLED_PAY.includes(payMethod)) { showErr("Тўлов усулини танланг."); return null; }
   return { name: name.slice(0, 64), phone, address: address.slice(0, 300), comment: $("fComment").value.trim().slice(0, 300) };
 }
@@ -313,14 +367,15 @@ function mainAction() {
   if (view === "cart") { go("checkout"); return; }
   // view === "checkout" — отправка заказа
   if (sending) return;
-  if (!isOpen()) { showErr(`Буюртмалар соат ${CUTOFF} гача қабул қилинади.`); return; }
+  // время приёма окончательно проверяет бот: админ может поменять его в любой момент (/vaqt),
+  // а в адресе приложения у клиента может остаться старое значение
   if (cartTotal() < MIN_ORDER) { showErr(`Энг кам буюртма: ${fmt(MIN_ORDER)}`); return; }
   const form = validate();
   if (!form) return;
   if (!inTelegram) { showErr("Бу саҳифани Telegram бот ичида очинг: @DASTAVKA_N_POLVON_BOT"); return; }
   saveProfile({ name: form.name, phone: form.phone, address: form.address });
   const payload = JSON.stringify({ v: 2, items: Object.entries(cart).map(([id, qty]) => ({ id, qty })),
-                                   ...form, pay: payMethod });
+                                   ...form, pay: payMethod, ...(loc ? { lat: loc.lat, lon: loc.lon } : {}) });
   sending = true;
   try {
     if (tg.MainButton.showProgress) tg.MainButton.showProgress();
@@ -344,6 +399,11 @@ document.addEventListener("click", e => {
 });
 $("q").addEventListener("input", render);
 $("barBtn").addEventListener("click", mainAction);
+$("locBtn").addEventListener("click", requestLocation);
+$("locDel").addEventListener("click", clearLoc);
+$("locMap").addEventListener("click", e => {          // в Telegram ссылки открываем его методом
+  if (inTelegram && tg.openLink) { e.preventDefault(); tg.openLink($("locMap").href); }
+});
 ["fName", "fPhone", "fAddr"].forEach(id => $(id).addEventListener("input", () => { $(id).classList.remove("bad"); showErr(""); }));
 
 async function init() {
