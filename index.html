@@ -69,6 +69,9 @@
   .locok{display:none;align-items:center;gap:8px;margin-top:10px;border-radius:12px;background:#E3F1E6;color:var(--green);padding:10px 12px;font-size:14px;font-weight:600}
   .locok a{color:var(--green2);font-weight:700}
   .locok button{margin-left:auto;border:0;background:none;color:var(--muted);font-size:18px;cursor:pointer;padding:0 4px}
+  .two{display:flex;gap:10px}
+  .two>div{flex:1;min-width:0}
+  .req{color:var(--danger);font-weight:700}
   .lochint{font-size:12px;color:var(--muted);margin-top:6px;display:none}
 </style>
 </head>
@@ -106,9 +109,9 @@
 
   <div class="card">
     <h3>👤 Маълумотларингиз</h3>
-    <label for="fName">Исм</label>
+    <label for="fName">Исм <span class="req">*</span></label>
     <input id="fName" class="f" maxlength="64" autocomplete="name" placeholder="Масалан: Азиз">
-    <label for="fPhone">Телефон</label>
+    <label for="fPhone">Телефон <span class="req">*</span></label>
     <input id="fPhone" class="f" type="tel" maxlength="20" autocomplete="tel" placeholder="+998 90 123 45 67">
   </div>
 
@@ -118,10 +121,16 @@
     <div id="locOk" class="locok"><span>✅ Локация олинди</span><a id="locMap" href="#" target="_blank" rel="noopener">харитада</a>
       <button type="button" id="locDel" aria-label="Локацияни ўчириш">✕</button></div>
     <div id="locHint" class="lochint"></div>
-    <label for="fAddr" style="margin-top:12px">Манзил (кўча, уй, подъезд, мўлжал)</label>
-    <textarea id="fAddr" class="f" maxlength="300" placeholder="Масалан: Чилонзор 9-мавзе, 12-уй, 3-подъезд"></textarea>
-    <label for="fComment">Изоҳ (ихтиёрий)</label>
-    <input id="fComment" class="f" maxlength="300" placeholder="Масалан: соат 13:00 гача, қалампирсиз">
+    <label for="fStreet" style="margin-top:12px">Манзил (кўча / мавзе) <span class="req">*</span></label>
+    <input id="fStreet" class="f" maxlength="150" autocomplete="street-address" placeholder="Масалан: Чилонзор 9-мавзе">
+    <div class="two">
+      <div><label for="fHouse">Уй <span class="req">*</span></label>
+        <input id="fHouse" class="f" maxlength="20" placeholder="12"></div>
+      <div><label for="fApt">Хонадон (кв.)</label>
+        <input id="fApt" class="f" maxlength="20" placeholder="ихтиёрий"></div>
+    </div>
+    <label for="fComment">Изоҳ / мўлжал (ихтиёрий)</label>
+    <input id="fComment" class="f" maxlength="300" placeholder="Масалан: 3-подъезд, мактаб ёнида, қалампирсиз">
   </div>
 
   <div class="card">
@@ -166,6 +175,7 @@ const SHOW_SOON = true;                        // показывать ещё н
 let payMethod = ENABLED_PAY.find(id => PAYMENT_CATALOG.some(p => p.id === id)) || "cash";
 
 let MENU = null, ITEMS = {}, activeCat = null, view = "menu", sending = false;
+const REQUIRED = ["fName", "fPhone", "fStreet", "fHouse"];   // обязательные поля формы
 let loc = null;                                // {lat, lon} — точка клиента, если отправил
 const cart = {};                               // id -> qty
 const $ = id => document.getElementById(id);
@@ -202,7 +212,10 @@ function fillProfile(s) {
     const p = JSON.parse(s || "{}");
     if (p.name && !$("fName").value) $("fName").value = p.name;
     if (p.phone && !$("fPhone").value) $("fPhone").value = p.phone;
-    if (p.address && !$("fAddr").value) $("fAddr").value = p.address;
+    if (p.street && !$("fStreet").value) $("fStreet").value = p.street;
+    else if (p.address && !p.street && !$("fStreet").value) $("fStreet").value = p.address;   // старый формат профиля
+    if (p.house && !$("fHouse").value) $("fHouse").value = p.house;
+    if (p.apt && !$("fApt").value) $("fApt").value = p.apt;
   } catch (e) {}
 }
 function loadProfile() {
@@ -222,7 +235,7 @@ function setLoc(lat, lon) {
   loc = { lat: +lat.toFixed(6), lon: +lon.toFixed(6) };
   $("locMap").href = `https://yandex.uz/maps/?pt=${loc.lon},${loc.lat}&z=17&l=map`;
   $("locBtn").style.display = "none"; $("locOk").style.display = "flex"; locHint("");
-  $("fAddr").classList.remove("bad"); showErr("");
+  showErr("");
   if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
 }
 function locFail(text) {
@@ -352,14 +365,19 @@ function goBack() { go(view === "checkout" ? "cart" : "menu"); }
 
 // Проверяем форму; при ошибке подсвечиваем поле и пишем, что не так
 function validate() {
-  ["fName", "fPhone", "fAddr"].forEach(id => $(id).classList.remove("bad"));
-  const name = $("fName").value.trim(), phone = normPhone($("fPhone").value), address = $("fAddr").value.trim();
+  REQUIRED.forEach(id => $(id).classList.remove("bad"));
+  const clean = id => $(id).value.replace(/\s+/g, " ").trim();
+  const name = clean("fName"), phone = normPhone($("fPhone").value);
+  const street = clean("fStreet").slice(0, 150), house = clean("fHouse").slice(0, 20), apt = clean("fApt").slice(0, 20);
   const fail = (id, text) => { $(id).classList.add("bad"); $(id).focus(); showErr(text); return null; };
   if (name.length < 2) return fail("fName", "Исмингизни ёзинг.");
   if (!phone) return fail("fPhone", "Телефон рақамини тўғри ёзинг: +998 90 123 45 67");
-  if (address.length < 5 && !loc) return fail("fAddr", "Манзилни ёзинг ёки «📍 Жойлашувимни юбориш» тугмасини босинг.");
+  if (street.length < 3) return fail("fStreet", "Манзилни ёзинг: кўча ёки мавзе номи.");
+  if (!house) return fail("fHouse", "Уй рақамини ёзинг.");
+  const address = `${street}, ${house}-уй` + (apt ? `, ${apt}-хонадон` : "");
   if (!ENABLED_PAY.includes(payMethod)) { showErr("Тўлов усулини танланг."); return null; }
-  return { name: name.slice(0, 64), phone, address: address.slice(0, 300), comment: $("fComment").value.trim().slice(0, 300) };
+  return { name: name.slice(0, 64), phone, street, house, apt, address: address.slice(0, 300),
+           comment: clean("fComment").slice(0, 300) };
 }
 
 function mainAction() {
@@ -373,7 +391,7 @@ function mainAction() {
   const form = validate();
   if (!form) return;
   if (!inTelegram) { showErr("Бу саҳифани Telegram бот ичида очинг: @DASTAVKA_N_POLVON_BOT"); return; }
-  saveProfile({ name: form.name, phone: form.phone, address: form.address });
+  saveProfile({ name: form.name, phone: form.phone, street: form.street, house: form.house, apt: form.apt });
   const payload = JSON.stringify({ v: 2, items: Object.entries(cart).map(([id, qty]) => ({ id, qty })),
                                    ...form, pay: payMethod, ...(loc ? { lat: loc.lat, lon: loc.lon } : {}) });
   sending = true;
@@ -404,7 +422,7 @@ $("locDel").addEventListener("click", clearLoc);
 $("locMap").addEventListener("click", e => {          // в Telegram ссылки открываем его методом
   if (inTelegram && tg.openLink) { e.preventDefault(); tg.openLink($("locMap").href); }
 });
-["fName", "fPhone", "fAddr"].forEach(id => $(id).addEventListener("input", () => { $(id).classList.remove("bad"); showErr(""); }));
+REQUIRED.forEach(id => $(id).addEventListener("input", () => { $(id).classList.remove("bad"); showErr(""); }));
 
 async function init() {
   if (tg) {
