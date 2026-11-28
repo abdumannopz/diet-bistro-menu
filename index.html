@@ -140,6 +140,7 @@
 
   <div class="card">
     <div class="sumline"><span>Таомлар</span><span id="coFood">0 сўм</span></div>
+    <div class="sumline" id="coPackRow"><span id="coPackLbl">Идиш</span><span id="coPack">0 сўм</span></div>
     <div class="sumline"><span>Етказиш</span><span>Такси нархи алоҳида</span></div>
     <div class="total" style="margin:8px 0 0"><span>Жами:</span><span id="coTotal">0 сўм</span></div>
   </div>
@@ -160,6 +161,8 @@ const params = new URLSearchParams(location.search);
 const CUTOFF = /^\d{1,2}:\d{2}$/.test(params.get("cutoff") || "") ? params.get("cutoff") : "18:00";
 const MIN_ORDER = Math.max(0, parseInt(params.get("min") || "0", 10) || 0);
 const MAX_QTY = 50;
+// Одноразовая посуда: цена за 1 порцию приходит от бота (?pack=3000), админ меняет её командой /idish.
+const PACK_PRICE = Math.max(0, parseInt(params.get("pack") || "0", 10) || 0);
 
 // ── СПОСОБЫ ОПЛАТЫ ──
 // Каталог всех способов. Какие включены — решает бот (.env PAYMENTS=cash,click…), он передаёт список в ?pay=.
@@ -190,7 +193,9 @@ function isOpen() {
   const [h, m] = CUTOFF.split(":").map(Number), t = tashkentNow();
   return t.getHours() * 60 + t.getMinutes() < h * 60 + m;
 }
-function cartTotal() { return Object.entries(cart).reduce((s, [id, q]) => s + (ITEMS[id] ? ITEMS[id].price : 0) * q, 0); }
+function foodTotal() { return Object.entries(cart).reduce((s, [id, q]) => s + (ITEMS[id] ? ITEMS[id].price : 0) * q, 0); }
+function packSum() { return PACK_PRICE * cartCount(); }
+function cartTotal() { return foodTotal() + packSum(); }
 function cartCount() { return Object.values(cart).reduce((a, b) => a + b, 0); }
 
 // Телефон → +998XXXXXXXXX (та же логика, что normalize_phone в боте)
@@ -319,7 +324,10 @@ function renderList() {
 function renderCart() {
   $("rows").innerHTML = Object.keys(cart).map(id => `
     <div class="row"><div class="info"><div class="name">${esc(ITEMS[id].name)}</div>
-      <div class="sum">${fmt(ITEMS[id].price * cart[id])}</div></div>${qtyControls(id)}</div>`).join("");
+      <div class="sum">${fmt(ITEMS[id].price * cart[id])}</div></div>${qtyControls(id)}</div>`).join("")
+    + (PACK_PRICE > 0 ? `<div class="row pack"><div class="info"><div class="name">🥡 Бир марталик идиш × ${cartCount()}</div>
+      <div class="hint" style="margin:2px 0 0">Ҳар бир порцияга ${fmt(PACK_PRICE)}</div></div>
+      <div class="sum">${fmt(packSum())}</div></div>` : "");
   $("total").textContent = fmt(cartTotal());
 }
 
@@ -333,9 +341,11 @@ function renderPays() {
   }).join("");
 }
 function renderCheckout() {
-  const sum = cartTotal();
-  $("coFood").textContent = fmt(sum);
-  $("coTotal").textContent = fmt(sum);
+  $("coFood").textContent = fmt(foodTotal());
+  $("coPackRow").style.display = PACK_PRICE > 0 ? "flex" : "none";
+  $("coPackLbl").textContent = `Идиш (${cartCount()} та)`;
+  $("coPack").textContent = fmt(packSum());
+  $("coTotal").textContent = fmt(cartTotal());
   renderPays();
 }
 
