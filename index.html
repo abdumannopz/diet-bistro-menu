@@ -195,7 +195,9 @@ function isOpen() {
   return t.getHours() * 60 + t.getMinutes() < h * 60 + m;
 }
 function foodTotal() { return Object.entries(cart).reduce((s, [id, q]) => s + (ITEMS[id] ? ITEMS[id].price : 0) * q, 0); }
-function packSum() { return PACK_PRICE * cartCount(); }
+// посуда — только за порции из тўпламов без пометки nopack (напитки идут без посуды)
+function packCount() { return Object.entries(cart).reduce((s, [id, q]) => s + (ITEMS[id] && !ITEMS[id].nopack ? q : 0), 0); }
+function packSum() { return PACK_PRICE * packCount(); }
 function cartTotal() { return foodTotal() + packSum(); }
 function cartCount() { return Object.values(cart).reduce((a, b) => a + b, 0); }
 
@@ -312,7 +314,7 @@ function renderList() {
   } else {
     const cat = MENU.categories.find(c => c.id === activeCat);
     items = cat.items;
-    note = `Тўпламга киради: ${esc(cat.includes)}`;
+    note = cat.includes ? `Тўпламга киради: ${esc(cat.includes)}` : (cat.nopack ? "Идиш учун пул олинмайди" : "");
   }
   $("note").innerHTML = note;
   $("list").innerHTML = items.length ? items.map(i => `
@@ -327,7 +329,7 @@ function renderCart() {
   $("rows").innerHTML = Object.keys(cart).map(id => `
     <div class="row"><div class="info"><div class="name">${esc(ITEMS[id].name)}</div>
       <div class="sum">${fmt(ITEMS[id].price * cart[id])}</div></div>${qtyControls(id)}</div>`).join("")
-    + (PACK_PRICE > 0 ? `<div class="row pack"><div class="info"><div class="name">🥡 Бир марталик идиш × ${cartCount()}</div>
+    + (PACK_PRICE > 0 && packCount() > 0 ? `<div class="row pack"><div class="info"><div class="name">🥡 Бир марталик идиш × ${packCount()}</div>
       <div class="hint" style="margin:2px 0 0">Ҳар бир порцияга ${fmt(PACK_PRICE)}</div></div>
       <div class="sum">${fmt(packSum())}</div></div>` : "");
   $("total").textContent = fmt(cartTotal());
@@ -344,8 +346,8 @@ function renderPays() {
 }
 function renderCheckout() {
   $("coFood").textContent = fmt(foodTotal());
-  $("coPackRow").style.display = PACK_PRICE > 0 ? "flex" : "none";
-  $("coPackLbl").textContent = `Идиш (${cartCount()} та)`;
+  $("coPackRow").style.display = PACK_PRICE > 0 && packCount() > 0 ? "flex" : "none";
+  $("coPackLbl").textContent = `Идиш (${packCount()} та)`;
   $("coPack").textContent = fmt(packSum());
   $("coTotal").textContent = fmt(cartTotal());
   renderPays();
@@ -456,7 +458,7 @@ async function init() {
     $("list").innerHTML = `<div class="empty">Менюни юклаб бўлмади. Интернетни текширинг.</div>`;
     return;
   }
-  MENU.categories.forEach(c => c.items.forEach(i => { ITEMS[i.id] = i; }));
+  MENU.categories.forEach(c => c.items.forEach(i => { i.nopack = !!c.nopack; ITEMS[i.id] = i; }));
   activeCat = MENU.categories[0].id;
   renderTabs(); render();
 }
