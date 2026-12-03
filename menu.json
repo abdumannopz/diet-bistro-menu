@@ -421,12 +421,6 @@
           "img": "img/d_kola.jpg"
         },
         {
-          "id": "d04",
-          "name": "Кола 2 л",
-          "price": 18000,
-          "img": "img/d_kola.jpg"
-        },
-        {
           "id": "d05",
           "name": "Фанта 0,5 л",
           "price": 7000,
@@ -442,12 +436,6 @@
           "id": "d07",
           "name": "Фанта 1,5 л",
           "price": 15000,
-          "img": "img/d_fanta.jpg"
-        },
-        {
-          "id": "d08",
-          "name": "Фанта 2 л",
-          "price": 18000,
           "img": "img/d_fanta.jpg"
         },
         {
@@ -469,12 +457,6 @@
           "img": "img/d_pepsi.jpg"
         },
         {
-          "id": "d12",
-          "name": "Пепси 2 л",
-          "price": 18000,
-          "img": "img/d_pepsi.jpg"
-        },
-        {
           "id": "d13",
           "name": "Спрайт 0,5 л",
           "price": 7000,
@@ -484,18 +466,6 @@
           "id": "d14",
           "name": "Спрайт 1 л",
           "price": 11000,
-          "img": "img/d_sprite.jpg"
-        },
-        {
-          "id": "d15",
-          "name": "Спрайт 1,5 л",
-          "price": 15000,
-          "img": "img/d_sprite.jpg"
-        },
-        {
-          "id": "d16",
-          "name": "Спрайт 2 л",
-          "price": 18000,
           "img": "img/d_sprite.jpg"
         },
         {
@@ -511,18 +481,6 @@
           "img": "img/d_gaz.jpg"
         },
         {
-          "id": "d19",
-          "name": "Газли сув 1,5 л",
-          "price": 6000,
-          "img": "img/d_gaz.jpg"
-        },
-        {
-          "id": "d20",
-          "name": "Газли сув 2 л",
-          "price": 7000,
-          "img": "img/d_gaz.jpg"
-        },
-        {
           "id": "d21",
           "name": "Газсиз сув 0,5 л",
           "price": 4000,
@@ -532,18 +490,6 @@
           "id": "d22",
           "name": "Газсиз сув 1 л",
           "price": 5000,
-          "img": "img/d_bezgaz.jpg"
-        },
-        {
-          "id": "d23",
-          "name": "Газсиз сув 1,5 л",
-          "price": 6000,
-          "img": "img/d_bezgaz.jpg"
-        },
-        {
-          "id": "d24",
-          "name": "Газсиз сув 2 л",
-          "price": 7000,
           "img": "img/d_bezgaz.jpg"
         },
         {
@@ -565,12 +511,6 @@
           "img": "img/d_kompot.jpg"
         },
         {
-          "id": "d28",
-          "name": "Компот 2 л",
-          "price": 25000,
-          "img": "img/d_kompot.jpg"
-        },
-        {
           "id": "d29",
           "name": "Мохито 0,5 л",
           "price": 12000,
@@ -580,18 +520,6 @@
           "id": "d30",
           "name": "Мохито 1 л",
           "price": 22000,
-          "img": "img/d_mohito.jpg"
-        },
-        {
-          "id": "d31",
-          "name": "Мохито 1,5 л",
-          "price": 30000,
-          "img": "img/d_mohito.jpg"
-        },
-        {
-          "id": "d32",
-          "name": "Мохито 2 л",
-          "price": 38000,
           "img": "img/d_mohito.jpg"
         },
         {
@@ -607,18 +535,6 @@
           "img": "img/d_marakuya.jpg"
         },
         {
-          "id": "d35",
-          "name": "Маракуйя 1,5 л",
-          "price": 30000,
-          "img": "img/d_marakuya.jpg"
-        },
-        {
-          "id": "d36",
-          "name": "Маракуйя 2 л",
-          "price": 38000,
-          "img": "img/d_marakuya.jpg"
-        },
-        {
           "id": "d37",
           "name": "Лимонад 0,5 л",
           "price": 12000,
@@ -628,18 +544,6 @@
           "id": "d38",
           "name": "Лимонад 1 л",
           "price": 22000,
-          "img": "img/d_limonad.jpg"
-        },
-        {
-          "id": "d39",
-          "name": "Лимонад 1,5 л",
-          "price": 30000,
-          "img": "img/d_limonad.jpg"
-        },
-        {
-          "id": "d40",
-          "name": "Лимонад 2 л",
-          "price": 38000,
           "img": "img/d_limonad.jpg"
         }
       ],
